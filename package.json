@@ -1,6 +1,6 @@
 {
   "name": "openchamber-step-pause",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "A pause button for OpenChamber sessions: hold a turn losslessly at the next model-request boundary and resume in place.",
   "devDependencies": {

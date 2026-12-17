@@ -2916,7 +2916,8 @@ ${GUEST_UI_LOOK_CSS}`;
   function paint() {
     if (!mounted) return;
     const armed = !!flag && (flag.mode === "once" || flag.mode === "steps");
-    const paused = !!state && state.paused === true;
+    const paused = !!state && state.state === "paused";
+    const step = state && typeof state.step === "number" ? state.step : null;
     let tone2 = "info";
     let title = "\u672A\u6682\u505C";
     let body = "\u4F1A\u8BDD\u8FD0\u884C\u4E2D\u70B9\u300C\u6682\u505C\u300D\uFF0C\u4F1A\u5728\u4E0B\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\u524D\u65E0\u635F\u6302\u8D77\uFF1B\u6062\u590D\u540E\u540C\u4E00\u8F6E\u76F4\u63A5\u7EE7\u7EED\u3002";
@@ -2926,19 +2927,23 @@ ${GUEST_UI_LOOK_CSS}`;
     } else if (paused) {
       tone2 = "warning";
       title = "\u5DF2\u6682\u505C";
-      body = `\u5DF2\u5728\u7B2C ${state?.step ?? "?"} \u6B21\u8BF7\u6C42\u540E\u65E0\u635F\u6302\u8D77\u3002\u5728\u804A\u5929\u91CC\u7684\u6279\u51C6\u6846\u70B9\u300C\u5141\u8BB8\u300D\uFF0C\u672C\u8F6E\u4ECE\u7B2C ${(state?.step ?? 0) + 1} \u6B21\u8BF7\u6C42\u539F\u5730\u7EE7\u7EED\uFF1B\u70B9\u300C\u62D2\u7EDD\u300D\u5219\u7ED3\u675F\u672C\u8F6E\u3002`;
+      body = `\u5DF2\u5728\u7B2C ${step ?? "?"} \u6B21\u8BF7\u6C42\u540E\u65E0\u635F\u6302\u8D77\u3002\u5728\u804A\u5929\u91CC\u7684\u6279\u51C6\u6846\u70B9\u300C\u5141\u8BB8\u4E00\u6B21\u300D\uFF0C\u672C\u8F6E\u4ECE\u7B2C ${(step ?? 0) + 1} \u6B21\u8BF7\u6C42\u539F\u5730\u7EE7\u7EED\uFF1B\u70B9\u300C\u62D2\u7EDD\u300D\u5219\u7ED3\u675F\u672C\u8F6E\u3002`;
     } else if (armed) {
       tone2 = "info";
       title = flag?.mode === "steps" ? "\u5355\u6B65\u6A21\u5F0F\u5DF2\u6302\u8D77" : "\u6682\u505C\u5DF2\u6302\u8D77";
-      body = "\u5C06\u5728\u4E0B\u4E00\u4E2A\u8BF7\u6C42\u8FB9\u754C\u6682\u505C\uFF08\u6B64\u524D\u7684\u8BF7\u6C42\u4E0E\u5DE5\u5177\u7ED3\u679C\u90FD\u5DF2\u4FDD\u5B58\uFF09\u3002\u70B9\u300C\u53D6\u6D88\u300D\u53EF\u64A4\u9500\u3002";
-    } else if (state && state.paused === false) {
-      body = `\u4E0A\u6B21\u5728\u7B2C ${state.step ?? "?"} \u6B21\u8BF7\u6C42\u540E\u6682\u505C\u8FC7\uFF0C\u5DF2\u6062\u590D\u3002\u4F1A\u8BDD${sessionBusy ? "\u8FD0\u884C\u4E2D" : "\u7A7A\u95F2"}\u3002`;
+      body = `\u5C06\u5728\u4E0B\u4E00\u4E2A\u8BF7\u6C42\u8FB9\u754C\u6682\u505C\uFF08\u672C\u56DE\u5408\u5DF2\u8FDB\u884C ${step ?? 0} \u6B21\u8BF7\u6C42\uFF0C\u6B64\u524D\u7684\u7ED3\u679C\u90FD\u5DF2\u4FDD\u5B58\uFF09\u3002\u70B9\u300C\u53D6\u6D88\u300D\u53EF\u64A4\u9500\u3002`;
+    } else if (sessionBusy && step !== null) {
+      body = `\u8FD0\u884C\u4E2D\uFF0C\u672C\u56DE\u5408\u5DF2\u8FDB\u884C ${step} \u6B21\u8BF7\u6C42\u3002\u70B9\u300C\u6682\u505C\u300D\u4F1A\u5728\u4E0B\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\u524D\u65E0\u635F\u6302\u8D77\u3002`;
     } else if (sessionBusy) {
       body = "\u4F1A\u8BDD\u8FD0\u884C\u4E2D\u3002\u70B9\u300C\u6682\u505C\u300D\u4F1A\u5728\u4E0B\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\u524D\u65E0\u635F\u6302\u8D77\u3002";
     }
     banner.update({ tone: tone2, title, body });
-    pauseBtn.update({ label: stepMode ? "\u5F00\u59CB\u5355\u6B65" : "\u6682\u505C", loading: false });
-    cancelBtn.update({ label: "\u53D6\u6D88", loading: false });
+    pauseBtn.update({
+      label: paused ? "\u5DF2\u6682\u505C" : armed ? "\u5DF2\u6302\u8D77" : stepMode ? "\u5F00\u59CB\u5355\u6B65" : "\u6682\u505C",
+      disabled: !sessionId || paused || armed,
+      loading: false
+    });
+    cancelBtn.update({ disabled: !armed || paused, loading: false });
     void host.setBadge(paused ? 1 : null);
   }
   host.onReady((ctx) => {
@@ -2988,7 +2993,7 @@ ${GUEST_UI_LOOK_CSS}`;
     });
     const hint = root.appendChild(document.createElement("div"));
     hint.className = "hint";
-    hint.textContent = "\u804A\u5929\u91CC\u4E5F\u53EF\u7528 /pause\uFF08\u53C2\u6570 step = \u5355\u6B65\uFF09\u4E0E /resume\u3002\u6062\u590D\u8D70\u804A\u5929\u91CC\u539F\u751F\u7684\u6743\u9650\u6279\u51C6\u6846\u3002";
+    hint.textContent = "\u804A\u5929\u91CC\u4E5F\u53EF\u7528 /pause\uFF08\u53C2\u6570 step = \u5355\u6B65\uFF09\u4E0E /resume\u3002\u6062\u590D\u8D70\u804A\u5929\u91CC\u539F\u751F\u7684\u6743\u9650\u6279\u51C6\u6846\uFF1A\u5141\u8BB8\u4E00\u6B21 = \u539F\u5730\u7EE7\u7EED\u3002";
     void refresh();
   });
   host.onSession((session) => {

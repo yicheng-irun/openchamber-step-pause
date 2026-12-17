@@ -66,38 +66,52 @@ export default {
     }
 
     // The default policy allows everything, so escalate our synthetic
-    // "pause" permission to ask. Then every client shows a real prompt.
+    // pause permission to ask. Then every client shows a real prompt, and
+    // the message carries the human-readable explanation (action and
+    // resource strings are chosen so the card reads naturally).
     await ctx.permission.hook("evaluate", (event) => {
-      if (event.action === "pause" && event.resources[0] === "resume") {
-        event.effect = "ask";
-        event.message = "Step Pause：允许 = 从下一个请求原地继续；拒绝 = 结束本轮。";
-      }
+      if (event.action !== "暂停") return;
+      event.effect = "ask";
+      const step = event.metadata && typeof event.metadata.step === "number" ? event.metadata.step : null;
+      event.message =
+        step === null
+          ? "Step Pause 已暂停本会话。点「允许一次」从下一个请求原地继续；点「拒绝」结束本轮。"
+          : `Step Pause：已在第 ${step} 次请求后无损暂停。点「允许一次」从第 ${step + 1} 次请求原地继续；点「拒绝」结束本轮。`;
     });
 
-    // Count agent-loop model requests per session.
+    // Count agent-loop model requests per session, reset when a new user
+    // prompt starts a fresh turn (slash commands keep the count).
     const steps = new Map();
+    await ctx.session.hook("prompt", (event) => {
+      if (!event.prompt.text.trim().startsWith("/")) steps.set(event.sessionID, 0);
+    });
 
     await ctx.session.hook("context", async (event) => {
       const id = event.sessionID;
       const n = (steps.get(id) ?? 0) + 1;
       steps.set(id, n);
+      const done = n - 1; // requests already completed when we sit at this boundary
 
       const mode = activeMode(id);
-      if (!mode) return;
+      if (!mode) {
+        writeJson(statePath(id), { state: "running", step: done, at: Date.now() });
+        return;
+      }
 
-      // About to issue request #n; hold here. Requests 1..n-1 are done and stored.
-      writeJson(statePath(id), { paused: true, step: n - 1, mode, at: Date.now() });
+      // About to issue request #n; hold here. Requests 1..done are stored.
+      writeJson(statePath(id), { state: "paused", step: done, mode, at: Date.now() });
       try {
         await ctx.permission.assert({
           sessionID: id,
           agent: event.agent,
-          action: "pause",
-          resources: ["resume"],
+          action: "暂停",
+          resources: ["等待恢复"],
           save: [],
+          metadata: { step: done },
         });
       } finally {
         if (mode === "once") writeJson(flagPath(id), { mode: "off", at: Date.now() });
-        writeJson(statePath(id), { paused: false, step: n - 1, at: Date.now() });
+        writeJson(statePath(id), { state: "running", step: done, at: Date.now() });
       }
     });
 

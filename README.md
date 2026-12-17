@@ -25,18 +25,21 @@ OpenCode 配置，几秒内热加载，无需重启。
 | 暂停（下一个请求边界） | 面板「暂停」按钮，或聊天里 `/pause` |
 | 单步（每个请求边界都暂停） | 面板开「单步模式」再点暂停，或 `/pause step` |
 | 撤销尚未生效的暂停 | 面板「取消」按钮，或 `/resume` |
-| **恢复** | 聊天里的权限批准框：点「允许」原地续跑；点「拒绝」优雅结束本轮 |
+| **恢复** | 聊天里的权限批准框：点「允许一次」原地续跑；点「拒绝」优雅结束本轮 |
 
-面板会显示当前状态：空闲 / 已挂起（将在下一个边界暂停）/ **已暂停（第 t 次请求后）**。
-暂停生效时 rail 图标上有角标。
+面板会显示当前状态与本回合实时请求数：空闲 / 运行中（已进行 N 次请求）/
+已挂起（将在下一个边界暂停）/ **已暂停（第 N 次请求后，等待批准）**。
+暂停生效时 rail 图标上有角标；挂起等待批准期间面板按钮会禁用，避免误以为「取消」能恢复。
 
 ## 工作原理
 
 - 面板写 `~/.config/opencode/step-pause/<sessionID>.json`（`{mode:"once"|"steps"|"off"}`）；
 - 插件在 `context` hook（agent loop 每次模型请求前都运行）里看到 flag，
-  写 `<sessionID>.state.json` 后用 `permission.assert` 挂起本轮；
-- 权限 `evaluate` hook 把自定义的 `pause` 权限从默认的 allow 升级为 ask，
-  于是任何客户端（OpenChamber/TUI）都会渲染出恢复按钮；
+  写 `<sessionID>.state.json`（`{state:"running"|"paused", step:N}`，每步更新，面板据此显示实时请求数）
+  后用 `permission.assert` 挂起本轮；
+- 权限 `evaluate` hook 把自定义的 `暂停` 权限从默认的 allow 升级为 ask，并把步数写进提示文案，
+  于是任何客户端（OpenChamber/TUI）都会渲染出「已在第 N 次请求后无损暂停」这样的人话；
+- 新的用户消息（`prompt` hook）会重置本回合计数；斜杠命令不重置；
 - 面板每秒读一次 state 文件刷新显示。
 
 ## 注意
