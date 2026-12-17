@@ -1,0 +1,28 @@
+{
+  "name": "openchamber-step-pause",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A pause button for OpenChamber sessions: hold a turn losslessly at the next model-request boundary and resume in place.",
+  "devDependencies": {
+    "@openchamber/sdk": "latest",
+    "esbuild": "latest"
+  },
+  "openchamber": {
+    "apiVersion": 1,
+    "engines": { "openchamber": ">=2.8.3" },
+    "id": "step-pause",
+    "name": "Step Pause",
+    "icon": "pause-circle",
+    "contributes": {
+      "panel": {
+        "entry": "panel/index.html",
+        "mobile": true
+      },
+      "opencodePlugin": "plugin",
+      "filesystem": [
+        "~/.config/opencode/step-pause",
+        "~/.config/opencode/step-pause/**"
+      ]
+    }
+  }
+}
