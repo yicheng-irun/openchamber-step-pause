@@ -51,7 +51,7 @@ OpenCode 配置，几秒内热加载，无需重启。
 面板改了 TypeScript 源码后重新打包（OpenChamber 不编译，直接跑构建产物）：
 
 ```bash
-cd /home/ic/openchamber-extensions/step-pause
+cd ~/openchamber-extensions/step-pause   # 你的检出目录
 npx esbuild src/main.ts --bundle --format=iife --platform=browser --outfile=panel/main.js
 ```
 
